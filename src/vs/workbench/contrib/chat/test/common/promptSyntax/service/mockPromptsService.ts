@@ -25,10 +25,15 @@ export class MockPromptsService implements IPromptsService {
 	readonly onDidLogDiscovery: Event<IPromptDiscoveryLogEntry> = this._onDidLogDiscovery.event;
 
 	private _customModes: ICustomAgent[] = [];
+	private _titleInstructions: string | undefined;
 
 	setCustomModes(modes: ICustomAgent[]): void {
 		this._customModes = modes;
 		this._onDidChangeCustomAgents.fire();
+	}
+
+	setTitleInstructions(instructions: string | undefined): void {
+		this._titleInstructions = instructions;
 	}
 
 	async getCustomAgents(token: CancellationToken, sessionResource?: URI): Promise<readonly ICustomAgent[]> {
@@ -71,6 +76,7 @@ export class MockPromptsService implements IPromptsService {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	getHooks(_token: CancellationToken, _sessionResource?: URI): Promise<any> { throw new Error('Method not implemented.'); }
 	getInstructionFiles(_token: CancellationToken, _sessionResource?: URI): Promise<readonly IPromptPath[]> { throw new Error('Method not implemented.'); }
+	getTitleInstructions(_token: CancellationToken): Promise<string | undefined> { return Promise.resolve(this._titleInstructions); }
 	dispose(): void { }
 	onDidChangeInstructions: Event<void> = Event.None;
 	onDidChangePromptFiles: Event<void> = Event.None;

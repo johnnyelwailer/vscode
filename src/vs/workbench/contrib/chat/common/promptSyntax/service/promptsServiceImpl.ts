@@ -903,6 +903,36 @@ export class PromptsService extends Disposable implements IPromptsService {
 		return await this.fileLocator.findCopilotInstructionsMDsInWorkspace(token);
 	}
 
+	public async listCopilotTitleInstructionsMDs(token: CancellationToken, logger: Logger | undefined): Promise<IResolvedAgentFile[]> {
+		const useTitleInstructions = this.configurationService.getValue(PromptsConfig.USE_TITLE_INSTRUCTIONS);
+		if (!useTitleInstructions) {
+			logger?.logInfo('Title instructions files are disabled via configuration.');
+			return [];
+		}
+		return await this.fileLocator.findCopilotTitleInstructionsMDsInWorkspace(token);
+	}
+
+	public async getTitleInstructions(token: CancellationToken): Promise<string | undefined> {
+		const files = await this.listCopilotTitleInstructionsMDs(token, undefined);
+		if (token.isCancellationRequested || files.length === 0) {
+			return undefined;
+		}
+
+		const contents: string[] = [];
+		for (const file of files) {
+			const fileContent = await this.fileService.readFile(file.uri);
+			if (token.isCancellationRequested) {
+				return undefined;
+			}
+			const text = fileContent.value.toString().trim();
+			if (text) {
+				contents.push(text);
+			}
+		}
+
+		return contents.length > 0 ? contents.join('\n\n') : undefined;
+	}
+
 	public async listAgentInstructions(token: CancellationToken, logger: Logger | undefined): Promise<IResolvedAgentFile[]> {
 		const [agentMDs, claudeMDs, copilotInstructionsMDs] = await Promise.all([
 			this.listAgentMDs(token, logger),

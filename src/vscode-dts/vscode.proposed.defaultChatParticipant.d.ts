@@ -13,11 +13,18 @@ declare module 'vscode' {
 		message: MarkdownString;
 	}
 
+	export interface ChatTitleOptions {
+		/**
+		 * Custom instructions for title generation provided by the workspace.
+		 */
+		readonly titleInstructions?: string;
+	}
+
 	export interface ChatTitleProvider {
 		/**
 		 * TODO@API Should this take a ChatResult like the followup provider, or just take a new ChatContext that includes the current message as history?
 		 */
-		provideChatTitle(context: ChatContext, token: CancellationToken): ProviderResult<string>;
+		provideChatTitle(context: ChatContext, options: ChatTitleOptions, token: CancellationToken): ProviderResult<string>;
 	}
 
 	export interface ChatSummarizer {

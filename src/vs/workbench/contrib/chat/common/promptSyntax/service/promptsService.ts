@@ -274,6 +274,7 @@ export enum AgentFileType {
 	agentsMd = 'agentsMd',
 	claudeMd = 'claudeMd',
 	copilotInstructionsMd = 'copilotInstructionsMd',
+	titleInstructionsMd = 'titleInstructionsMd',
 }
 
 /**
@@ -519,4 +520,10 @@ export interface IPromptsService extends IDisposable {
 	 * Listeners (such as a debug bridge) can forward these to IChatDebugService.
 	 */
 	readonly onDidLogDiscovery: Event<IPromptDiscoveryLogEntry>;
+
+	/**
+	 * Gets the concatenated content of all title instruction files in the workspace.
+	 * Returns `undefined` if the feature is disabled or no instruction files are found.
+	 */
+	getTitleInstructions(token: CancellationToken): Promise<string | undefined>;
 }

@@ -48,7 +48,7 @@ import { IChatSlashCommandService } from '../participants/chatSlashCommands.js';
 import { IChatTransferService } from '../model/chatTransferService.js';
 import { chatSessionResourceToId, LocalChatSessionUri } from '../model/chatUri.js';
 import { IChatRequestVariableEntry } from '../attachments/chatVariableEntries.js';
-import { ChatAgentLocation, ChatModeKind } from '../constants.js';
+import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../constants.js';
 import { ChatMessageRole, IChatMessage, ILanguageModelsService } from '../languageModels.js';
 import { ILanguageModelToolsService } from '../tools/languageModelToolsService.js';
 import { ChatSessionOperationLog } from '../model/chatSessionOperationLog.js';
@@ -1362,7 +1362,11 @@ export class ChatService extends Disposable implements IChatService {
 			result: {}
 		}];
 		const generate = async () => {
-			const title = await this.chatAgentService.getChatTitle(defaultAgent.id, singleEntryHistory, token);
+			let titleInstructions: string | undefined;
+			if (this.configurationService.getValue(ChatConfiguration.TitleInstructions)) {
+				titleInstructions = await this.promptsService.getTitleInstructions(token);
+			}
+			const title = await this.chatAgentService.getChatTitle(defaultAgent.id, singleEntryHistory, titleInstructions, token);
 			if (title && !model.customTitle) {
 				model.setCustomTitle(title);
 			}

@@ -304,8 +304,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 
 				return this._proxy.$provideFollowups(request, handle, result, { history }, token);
 			},
-			provideChatTitle: (history, token) => {
-				return this._proxy.$provideChatTitle(handle, history, token);
+			provideChatTitle: (history, titleInstructions, token) => {
+				return this._proxy.$provideChatTitle(handle, history, titleInstructions, token);
 			},
 			provideChatSummary: (history, token) => {
 				return this._proxy.$provideChatSummary(handle, history, token);

@@ -195,7 +195,7 @@ suite('chat', () => {
 			return { metadata: { key: 'value' } };
 		});
 		participant.titleProvider = {
-			provideChatTitle(_context, _token) {
+			provideChatTitle(_context, _options, _token) {
 				calls++;
 				deferred.complete();
 				return 'title';

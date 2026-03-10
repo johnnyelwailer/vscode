@@ -45,7 +45,7 @@ import { ChatRequestQueueKind, ChatSendResult, IChatFollowup, IChatModelReferenc
 import { ChatService } from '../../../common/chatService/chatServiceImpl.js';
 import { ChatSlashCommandService, IChatSlashCommandService } from '../../../common/participants/chatSlashCommands.js';
 import { IChatVariablesService } from '../../../common/attachments/chatVariables.js';
-import { ChatAgentLocation, ChatModeKind } from '../../../common/constants.js';
+import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../../../common/constants.js';
 import { MockChatService } from './mockChatService.js';
 import { MockChatVariablesService } from '../mockChatVariables.js';
 import { IPromptsService } from '../../../common/promptSyntax/service/promptsService.js';
@@ -572,6 +572,114 @@ suite('ChatService', () => {
 		const lastRequest = model.getRequests()[0];
 		assert.ok(lastRequest.response, 'Response should exist after cancellation completes');
 		assert.strictEqual(lastRequest.response.state, ResponseModelState.Cancelled, 'Response should be in Cancelled state');
+	});
+
+	test('title instructions are passed to getChatTitle when setting enabled and file exists', async () => {
+		const titleInstructionsReceived: (string | undefined)[] = [];
+		const titleAgent: IChatAgentImplementation = {
+			async invoke(request, progress, history, token) {
+				return {};
+			},
+			async provideChatTitle(history, titleInstructions, token) {
+				titleInstructionsReceived.push(titleInstructions);
+				return 'Test Title';
+			},
+		};
+
+		testDisposables.add(chatAgentService.registerAgent('titleAgent', { ...getAgentData('titleAgent'), isDefault: true }));
+		testDisposables.add(chatAgentService.registerAgentImplementation('titleAgent', titleAgent));
+
+		// Configure setting enabled and provide title instructions
+		const configService = instantiationService.get(IConfigurationService) as TestConfigurationService;
+		await configService.setUserConfiguration(ChatConfiguration.TitleInstructions, true);
+		const promptsService = instantiationService.get(IPromptsService) as MockPromptsService;
+		promptsService.setTitleInstructions('Always prefix with JIRA ticket number');
+
+		const testService = createChatService();
+		const modelRef = testDisposables.add(startSessionModel(testService));
+		const model = modelRef.object;
+
+		const response = await testService.sendRequest(model.sessionResource, 'test request', { agentId: 'titleAgent' });
+		ChatSendResult.assertSent(response);
+		await response.data.responseCompletePromise;
+
+		// Wait for async title generation
+		await new Promise(resolve => setTimeout(resolve, 50));
+
+		assert.strictEqual(titleInstructionsReceived.length, 1, 'provideChatTitle should have been called once');
+		assert.strictEqual(titleInstructionsReceived[0], 'Always prefix with JIRA ticket number');
+		assert.strictEqual((model as ChatModel).customTitle, 'Test Title');
+	});
+
+	test('title instructions are not loaded when setting is disabled', async () => {
+		const titleInstructionsReceived: (string | undefined)[] = [];
+		const titleAgent: IChatAgentImplementation = {
+			async invoke(request, progress, history, token) {
+				return {};
+			},
+			async provideChatTitle(history, titleInstructions, token) {
+				titleInstructionsReceived.push(titleInstructions);
+				return 'Test Title';
+			},
+		};
+
+		testDisposables.add(chatAgentService.registerAgent('titleAgent', { ...getAgentData('titleAgent'), isDefault: true }));
+		testDisposables.add(chatAgentService.registerAgentImplementation('titleAgent', titleAgent));
+
+		// Disable the setting
+		const configService = instantiationService.get(IConfigurationService) as TestConfigurationService;
+		await configService.setUserConfiguration(ChatConfiguration.TitleInstructions, false);
+		const promptsService = instantiationService.get(IPromptsService) as MockPromptsService;
+		promptsService.setTitleInstructions('Should not appear');
+
+		const testService = createChatService();
+		const modelRef = testDisposables.add(startSessionModel(testService));
+		const model = modelRef.object;
+
+		const response = await testService.sendRequest(model.sessionResource, 'test request', { agentId: 'titleAgent' });
+		ChatSendResult.assertSent(response);
+		await response.data.responseCompletePromise;
+
+		// Wait for async title generation
+		await new Promise(resolve => setTimeout(resolve, 50));
+
+		assert.strictEqual(titleInstructionsReceived.length, 1, 'provideChatTitle should have been called once');
+		assert.strictEqual(titleInstructionsReceived[0], undefined, 'titleInstructions should be undefined when setting is disabled');
+	});
+
+	test('no regression when no title instruction file exists', async () => {
+		const titleInstructionsReceived: (string | undefined)[] = [];
+		const titleAgent: IChatAgentImplementation = {
+			async invoke(request, progress, history, token) {
+				return {};
+			},
+			async provideChatTitle(history, titleInstructions, token) {
+				titleInstructionsReceived.push(titleInstructions);
+				return 'Default Title';
+			},
+		};
+
+		testDisposables.add(chatAgentService.registerAgent('titleAgent', { ...getAgentData('titleAgent'), isDefault: true }));
+		testDisposables.add(chatAgentService.registerAgentImplementation('titleAgent', titleAgent));
+
+		// Setting enabled but no title instructions file (default MockPromptsService returns undefined)
+		const configService = instantiationService.get(IConfigurationService) as TestConfigurationService;
+		await configService.setUserConfiguration(ChatConfiguration.TitleInstructions, true);
+
+		const testService = createChatService();
+		const modelRef = testDisposables.add(startSessionModel(testService));
+		const model = modelRef.object;
+
+		const response = await testService.sendRequest(model.sessionResource, 'test request', { agentId: 'titleAgent' });
+		ChatSendResult.assertSent(response);
+		await response.data.responseCompletePromise;
+
+		// Wait for async title generation
+		await new Promise(resolve => setTimeout(resolve, 50));
+
+		assert.strictEqual(titleInstructionsReceived.length, 1, 'provideChatTitle should have been called once');
+		assert.strictEqual(titleInstructionsReceived[0], undefined, 'titleInstructions should be undefined when no file exists');
+		assert.strictEqual((model as ChatModel).customTitle, 'Default Title');
 	});
 
 	test('cancelCurrentRequestForSession returns after timeout if response does not complete', async () => {
