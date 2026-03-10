@@ -60,6 +60,11 @@ export const CLAUDE_CONFIG_FOLDER = '.claude';
  */
 export const COPILOT_CUSTOM_INSTRUCTIONS_FILENAME = 'copilot-instructions.md';
 
+/**
+ * Copilot title instructions file name.
+ */
+export const COPILOT_TITLE_INSTRUCTIONS_FILENAME = 'copilot-title-instructions.md';
+
 
 /**
  * Default reusable prompt files source folder.

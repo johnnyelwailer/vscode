@@ -1039,14 +1039,14 @@ export class ExtHostChatAgents2 extends Disposable implements ExtHostChatAgentsS
 		return items.map((i) => typeConvert.ChatAgentCompletionItem.from(i, this._commands.converter, disposables));
 	}
 
-	async $provideChatTitle(handle: number, context: IChatAgentHistoryEntryDto[], token: CancellationToken): Promise<string | undefined> {
+	async $provideChatTitle(handle: number, context: IChatAgentHistoryEntryDto[], titleInstructions: string | undefined, token: CancellationToken): Promise<string | undefined> {
 		const agent = this._agents.get(handle);
 		if (!agent) {
 			return;
 		}
 
 		const history = await this.prepareHistoryTurns(agent.extension, agent.id, { history: context });
-		return await agent.provideTitle({ history, yieldRequested: false }, token);
+		return await agent.provideTitle({ history, yieldRequested: false }, titleInstructions, token);
 	}
 
 	async $provideChatSummary(handle: number, context: IChatAgentHistoryEntryDto[], token: CancellationToken): Promise<string | undefined> {
@@ -1126,12 +1126,13 @@ class ExtHostChatAgent {
 			.filter(f => !(f && 'message' in f));
 	}
 
-	async provideTitle(context: vscode.ChatContext, token: CancellationToken): Promise<string | undefined> {
+	async provideTitle(context: vscode.ChatContext, titleInstructions: string | undefined, token: CancellationToken): Promise<string | undefined> {
 		if (!this._titleProvider) {
 			return;
 		}
 
-		return await this._titleProvider.provideChatTitle(context, token) ?? undefined;
+		const options: vscode.ChatTitleOptions = { titleInstructions };
+		return await this._titleProvider.provideChatTitle(context, options, token) ?? undefined;
 	}
 
 	async provideSummary(context: vscode.ChatContext, token: CancellationToken): Promise<string | undefined> {

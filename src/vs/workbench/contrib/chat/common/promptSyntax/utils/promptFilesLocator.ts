@@ -12,7 +12,7 @@ import { getPromptFileLocationsConfigKey, isTildePath, PromptsConfig } from '../
 import { basename, dirname, isEqual, isEqualOrParent, joinPath } from '../../../../../../base/common/resources.js';
 import { IWorkspaceContextService, IWorkspaceFolder } from '../../../../../../platform/workspace/common/workspace.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
-import { COPILOT_CUSTOM_INSTRUCTIONS_FILENAME, AGENTS_SOURCE_FOLDER, getPromptFileExtension, getPromptFileType, LEGACY_MODE_FILE_EXTENSION, getCleanPromptName, AGENT_FILE_EXTENSION, getPromptFileDefaultLocations, SKILL_FILENAME, IPromptSourceFolder, IResolvedPromptFile, IResolvedPromptSourceFolder, PromptFileSource } from '../config/promptFileLocations.js';
+import { COPILOT_CUSTOM_INSTRUCTIONS_FILENAME, COPILOT_TITLE_INSTRUCTIONS_FILENAME, AGENTS_SOURCE_FOLDER, getPromptFileExtension, getPromptFileType, LEGACY_MODE_FILE_EXTENSION, getCleanPromptName, AGENT_FILE_EXTENSION, getPromptFileDefaultLocations, SKILL_FILENAME, IPromptSourceFolder, IResolvedPromptFile, IResolvedPromptSourceFolder, PromptFileSource } from '../config/promptFileLocations.js';
 import { PromptsType } from '../promptTypes.js';
 import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
 import { Schemas } from '../../../../../../base/common/network.js';
@@ -597,6 +597,26 @@ export class PromptFilesLocator {
 				}
 			} catch (error) {
 				this.logService.trace(`[PromptFilesLocator] Skipping copilot-instructions.md at ${file.toString()}: ${error}`);
+			}
+		}
+		return result;
+	}
+
+	public async findCopilotTitleInstructionsMDsInWorkspace(token: CancellationToken): Promise<IResolvedAgentFile[]> {
+		const result: IResolvedAgentFile[] = [];
+		const folders = this.getWorkspaceFolders();
+		for (const folder of folders) {
+			for (const subfolder of ['.github', '.vscode']) {
+				const file = joinPath(folder.uri, `${subfolder}/` + COPILOT_TITLE_INSTRUCTIONS_FILENAME);
+				try {
+					const stat = await this.fileService.stat(file);
+					if (stat.isFile) {
+						const realPath = stat.isSymbolicLink ? await this.fileService.realpath(file) : undefined;
+						result.push({ uri: file, realPath, type: AgentFileType.titleInstructionsMd });
+					}
+				} catch (error) {
+					this.logService.trace(`[PromptFilesLocator] Skipping copilot-title-instructions.md at ${file.toString()}: ${error}`);
+				}
 			}
 		}
 		return result;

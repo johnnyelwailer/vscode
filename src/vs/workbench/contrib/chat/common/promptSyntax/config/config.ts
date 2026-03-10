@@ -86,6 +86,11 @@ export namespace PromptsConfig {
 	export const USE_COPILOT_INSTRUCTION_FILES = 'github.copilot.chat.codeGeneration.useInstructionFiles';
 
 	/**
+	 * Configuration key for use of the copilot title instructions file.
+	 */
+	export const USE_TITLE_INSTRUCTIONS = 'chat.titleInstructions.enabled';
+
+	/**
 	 * Configuration key for the AGENTS.md.
 	 */
 	export const USE_AGENT_MD = 'chat.useAgentsMdFile';

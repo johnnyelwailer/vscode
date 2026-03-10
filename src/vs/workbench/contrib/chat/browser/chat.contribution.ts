@@ -1140,6 +1140,12 @@ configurationRegistry.registerConfiguration({
 			description: nls.localize('chat.agent.thinking.generateTitles', "Controls whether to use an LLM to generate summary titles for thinking sections."),
 			tags: ['experimental'],
 		},
+		[ChatConfiguration.TitleInstructions]: {
+			type: 'boolean',
+			default: true,
+			description: nls.localize('chat.titleInstructions.enabled', "Controls whether custom title instructions from workspace files (e.g., copilot-title-instructions.md) are used when generating chat session titles."),
+			tags: ['experimental'],
+		},
 		'chat.agent.thinking.collapsedTools': {
 			type: 'string',
 			default: 'always',

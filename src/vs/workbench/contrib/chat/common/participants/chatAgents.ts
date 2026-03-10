@@ -90,7 +90,7 @@ export interface IChatAgentImplementation {
 	setRequestTools?(requestId: string, tools: UserSelectedTools): void;
 	setYieldRequested?(requestId: string, value: boolean): void;
 	provideFollowups?(request: IChatAgentRequest, result: IChatAgentResult, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<IChatFollowup[]>;
-	provideChatTitle?: (history: IChatAgentHistoryEntry[], token: CancellationToken) => Promise<string | undefined>;
+	provideChatTitle?: (history: IChatAgentHistoryEntry[], titleInstructions: string | undefined, token: CancellationToken) => Promise<string | undefined>;
 	provideChatSummary?: (history: IChatAgentHistoryEntry[], token: CancellationToken) => Promise<string | undefined>;
 }
 
@@ -234,7 +234,7 @@ export interface IChatAgentService {
 	setRequestTools(agent: string, requestId: string, tools: UserSelectedTools): void;
 	setYieldRequested(agent: string, requestId: string, value: boolean): void;
 	getFollowups(id: string, request: IChatAgentRequest, result: IChatAgentResult, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<IChatFollowup[]>;
-	getChatTitle(id: string, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<string | undefined>;
+	getChatTitle(id: string, history: IChatAgentHistoryEntry[], titleInstructions: string | undefined, token: CancellationToken): Promise<string | undefined>;
 	getChatSummary(id: string, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<string | undefined>;
 	getAgent(id: string, includeDisabled?: boolean): IChatAgentData | undefined;
 	getAgentByFullyQualifiedId(id: string): IChatAgentData | undefined;
@@ -540,13 +540,13 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 		return data.impl.provideFollowups(request, result, history, token);
 	}
 
-	async getChatTitle(id: string, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<string | undefined> {
+	async getChatTitle(id: string, history: IChatAgentHistoryEntry[], titleInstructions: string | undefined, token: CancellationToken): Promise<string | undefined> {
 		const data = this._agents.get(id);
 		if (!data?.impl?.provideChatTitle) {
 			return undefined;
 		}
 
-		return data.impl.provideChatTitle(history, token);
+		return data.impl.provideChatTitle(history, titleInstructions, token);
 	}
 
 	async getChatSummary(id: string, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<string | undefined> {
